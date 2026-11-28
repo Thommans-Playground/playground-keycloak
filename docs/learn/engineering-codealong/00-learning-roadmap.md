@@ -245,9 +245,11 @@ is:
 Each author writes only in its own folder, so no two agents touch one file. A chapter moves from drafted to verified
 only after the verifier has run it, and to reviewed only after you have worked through it.
 
-## 9. Decisions waiting for you
+## 9. Decisions
 
-1. **Where the course lives.** Proposed: here, `docs/learn/engineering-codealong/`, committed with the repository.
-2. **The sandbox.** Proposed: `~/Documents/codekhana/codealong-sandbox/`, its own git repository, same libraries and versions as `apps/`. Installing them needs your approval.
-3. **The pilot set.** Proposed: F1.1, F2.3, B3.1, I2 (one thin "create a project" slice). The alternative is to pilot the first chapter of each track (F1.1, F2.1, B1.1, I1), which is gentler but shows less of how the tracks meet.
-4. **The review findings.** Proposed: keep them as teaching material in [04](04-review-findings.md) only. Turning any into a fix in `apps/` is a separate decision, outside this course.
+Settled on 2026-11-26:
+
+1. **Where the course lives:** here, `docs/learn/engineering-codealong/`, committed with the repository.
+2. **The sandbox:** `~/Documents/codekhana/codealong-sandbox/`, its own git repository. You create it and install its libraries yourself, following O3 and the chapters; the chapters were verified with the repository's already-installed environments.
+3. **The pilot set:** F1.1, F2.3, B3.1, I2 (one thin "create a project" slice), plus O3.
+4. **The review findings:** teaching material only, in [04](04-review-findings.md). A fix in `apps/` is a separate decision.

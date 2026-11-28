@@ -18,7 +18,7 @@ Two rules for this file:
 
 | # | Finding | Where | Why it matters | State | Chapter |
 |---|---|---|---|---|---|
-| 1 | **The web and the API measure a name differently.** The web's hint counts `name.trim().length`, which in JavaScript is UTF-16 code units; the API counts `len()`, which in Python is code points. An emoji is 2 units in JavaScript and 1 in Python, so a 60-emoji name is refused by the form and would be accepted by the API. | `apps/web/src/domain/project-name.ts :: looksLikeAName`, `apps/api/app/projects/domain/name.py :: clean_name` | The same rule written twice drifts; strings are not "just characters" | Checked by reading; **to run** in F1.1 | F1.1, B1.1 |
+| 1 | **The web and the API measure a name differently.** The web's hint counts `name.trim().length`, which in JavaScript is UTF-16 code units; the API counts `len()`, which in Python is code points. An emoji is 2 units in JavaScript and 1 in Python, so a 60-emoji name is refused by the form and would be accepted by the API. | `apps/web/src/domain/project-name.ts :: looksLikeAName`, `apps/api/app/projects/domain/name.py :: clean_name` | The same rule written twice drifts; strings are not "just characters" | Checked, and **confirmed by running** in F1.1: 60 rockets measure 120 in JavaScript, 60 in Python. AC-91 says "counted in Unicode characters", the API's way | F1.1, B1.1 |
 | 2 | **A rule runs before the check that guards it.** `change()` calls `decide(action, actor, target, ...)` before `if not actor or not actor.is_active_administrator`. If the actor's row vanished, `decide` could touch `actor.id` on `None` and fail with a 500 instead of the intended refusal. The guard chain makes this rare. | `apps/api/app/access/application/service.py :: AccessService.change` | Order of checks is part of correctness | Checked | B2.2, X2 |
 | 3 | **The ORM and the database disagree on the key.** The `MembershipRow` mapper declares `(project_id, account_id)` as its primary key through `__mapper_args__`, but migration 0004 gives the table only a unique constraint, no primary key. | `apps/api/app/projects/adapters/outbound/sql.py :: MembershipRow`, `migrations/versions/0004_projects.py` | What SQLAlchemy believes and what PostgreSQL enforces should match | Checked | B4.1, B4.3 |
 | 4 | **Three shapes of error body.** Access errors answer `{code, message}`; guards, Audit and Projects answer `{detail: {code, message}}`; FastAPI's own validation answers `{detail: [...]}`. The web reads `code ?? detail.code` in some places and the other way round in others. | `access/adapters/inbound/errors.py`, `projects/adapters/inbound/errors.py`, `apps/web/src/lib/api.ts`, `components/create-project-form.tsx` | A contract should have one shape | Checked | I3 |
@@ -34,7 +34,16 @@ Two rules for this file:
 | # | Question | Where | Experiment | Chapter |
 |---|---|---|---|---|
 | 11 | Does the request's database commit (in the `yield` dependency `db`) happen before or after the response is sent, with FastAPI 0.163? If after, a 201 could go out for a commit that then fails. | `apps/api/app/composition/app.py :: db` | Make the commit fail in the sandbox, watch the status code | B3.4, B4.2 |
-| 12 | Does a non-administrator who sends a body that is not a JSON object get 403 (as AC-93 intends) or 422? The route takes `raw: dict = Body()`, which FastAPI validates before the handler runs. | `apps/api/app/projects/adapters/inbound/http.py :: create_project` | Send `[]` as a non-administrator | B3.2 |
+| 12 | Does a non-administrator who sends a body that is not a JSON object get 403 (as AC-93 intends) or 422? The route takes `raw: dict = Body()`, which FastAPI validates before the handler runs. | `apps/api/app/projects/adapters/inbound/http.py :: create_project` | Send `[]` as a non-administrator. Partly settled in the I2 sandbox: FastAPI resolves dependencies before it reports body errors, so a caller with no token gets 401 first. But the real administrator check runs *inside* the route, after FastAPI has checked the body, so an active non-administrator likely gets 422. Still to run against `apps/` | B3.2 |
+
+## Found while writing the pilot chapters
+
+| # | Finding | Where | State | Chapter |
+|---|---|---|---|---|
+| 27 | JavaScript's `.trim()` and Python's `.strip()` remove different characters (U+FEFF is trimmed only by JavaScript; `\x1c` to `\x1f` only by Python), a second small drift between the two name rules | `domain/project-name.ts`, `projects/domain/name.py` | Run in F1.1 | F1.1 |
+| 28 | The form's `maxLength={100}` counts UTF-16 units on the untrimmed text, a third way of measuring the same name | `components/create-project-form.tsx` | Checked | F2.3 |
+| 29 | The real forwarder builds `new NextResponse(result.body, ...)`; with a `204` answer and an empty body that throws. No real endpoint answers 204 today, so it is latent | `app/api/backend/[...path]/route.ts` | Observed in the I2 sandbox, not run against `apps/` | I2 |
+| 30 | Starlette 1.10 warns that `TestClient` over `httpx` is deprecated in favour of `httpx2`; the real API suite prints the warning | `apps/api/pyproject.toml`, every TestClient test | Run (the real AC-93 tests: 6 passed, 1 warning) | B3.1 |
 
 ## Scaffolding that is not used
 
